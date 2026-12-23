@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f4efe3">
+  <title>爱恩斯坦棋 · Einstein würfelt nicht</title>
+  <meta name="description" content="爱恩斯坦棋网页版：5×5 棋盘、掷骰选子的策略对局，人机对战。">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23b5342a'/%3E%3Ctext x='32' y='44' font-size='36' text-anchor='middle' fill='%23fdf2e2' font-family='Songti SC, serif' font-weight='900'%3E棋%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ==================== 主菜单 ==================== -->
+  <section class="screen" id="screen-menu">
+    <div class="menu-wrap">
+      <div class="hero">
+        <p class="hero-kicker">EINSTEIN WÜRFELT NICHT · 网页版</p>
+        <h1 class="hero-title"><span>爱恩斯坦棋</span><i class="seal" aria-hidden="true">棋</i></h1>
+        <p class="hero-lead">骰子决定你只能走哪一步。</p>
+        <p class="hero-desc">红蓝各六枚棋子，编号 1 至 6。每回合掷一次骰子，只有对应编号的棋子能前进一格；棋子不能后退，落点上的棋子——无论敌我——都会被移出棋盘。先抵达对角终点，或吃光对方全部棋子者获胜。</p>
+        <div class="hero-meta">
+          <span class="meta-chip">5 × 5 棋盘</span>
+          <span class="meta-chip">掷骰选子</span>
+          <span class="meta-chip">人机对战</span>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="decor-board">
+            <span class="d-piece side-R" style="--x:1;--y:1"><span class="token">3</span></span>
+            <span class="d-piece side-R" style="--x:2;--y:1"><span class="token">1</span></span>
+            <span class="d-piece side-R" style="--x:1;--y:2"><span class="token">6</span></span>
+            <span class="d-piece side-R" style="--x:2;--y:2"><span class="token">4</span></span>
+            <span class="d-piece side-B" style="--x:5;--y:5"><span class="token">1</span></span>
+            <span class="d-piece side-B" style="--x:4;--y:5"><span class="token">6</span></span>
+            <span class="d-piece side-B" style="--x:5;--y:4"><span class="token">3</span></span>
+            <span class="d-piece side-B" style="--x:4;--y:4"><span class="token">5</span></span>
+          </div>
+          <div class="die decor-die">
+            <div class="die-pips">
+              <span class="pip" style="left:27%;top:27%"></span>
+              <span class="pip" style="left:73%;top:27%"></span>
+              <span class="pip" style="left:50%;top:50%"></span>
+              <span class="pip" style="left:27%;top:73%"></span>
+              <span class="pip" style="left:73%;top:73%"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <nav class="menu-panel" aria-label="主菜单">
+        <div class="menu-head">
+          <span>菜单</span>
+          <span class="menu-head-sub">MENU</span>
+        </div>
+        <button class="menu-item" id="mi-new" data-action="new">
+          <span class="menu-idx">01</span>
+          <span class="menu-label">开始新局<small>选阵营 · 猜硬币 · 布阵</small></span>
+          <span class="menu-arrow" aria-hidden="true">→</span>
+        </button>
+        <button class="menu-item" id="mi-continue" data-action="continue">
+          <span class="menu-idx">02</span>
+          <span class="menu-label">继续游戏<small id="mi-continue-sub">当前没有进行中的对局</small></span>
+          <span class="menu-arrow" aria-hidden="true">→</span>
+        </button>
+        <button class="menu-item" id="mi-save" data-action="save">
+          <span class="menu-idx">03</span>
+          <span class="menu-label">保存游戏<small id="mi-save-sub">当前没有进行中的对局</small></span>
+          <span class="menu-arrow" aria-hidden="true">→</span>
+        </button>
+        <button class="menu-item" id="mi-load" data-action="load">
+          <span class="menu-idx">04</span>
+          <span class="menu-label">读取存档<small id="mi-load-sub">暂无存档</small></span>
+          <span class="menu-arrow" aria-hidden="true">→</span>
+        </button>
+        <button class="menu-item" id="mi-rules" data-action="rules">
+          <span class="menu-idx">05</span>
+          <span class="menu-label">操作说明<small>规则 · 坐标 · 存档格式</small></span>
+          <span class="menu-arrow" aria-hidden="true">→</span>
+        </button>
+        <div class="menu-file-row">
+          <span class="menu-file-label">存档文件</span>
+          <button class="link-btn" id="btn-export" disabled>导出 einstein_save.txt</button>
+          <span class="dot-sep">·</span>
+          <button class="link-btn" id="btn-import">导入存档文件</button>
+        </div>
+      </nav>
+
+      <footer class="menu-foot">
+        <span>作者：魏鑫宇</span>
+        <span class="dot-sep">·</span>
+        <span>参考 C++ 课程设计 einstein.cpp 移植</span>
+      </footer>
+    </div>
+  </section>
+
+  <!-- ==================== 开局设置 ==================== -->
+  <section class="screen" id="screen-setup" hidden>
+    <div class="setup-shell">
+      <header class="setup-top">
+        <button class="btn btn-ghost" id="setup-cancel">← 返回菜单</button>
+        <ol class="stepper" id="stepper">
+          <li data-step="1"><i>1</i><span>选择阵营</span></li>
+          <li data-step="2"><i>2</i><span>猜硬币</span></li>
+          <li data-step="3"><i>3</i><span>布阵</span></li>
+        </ol>
+        <span class="setup-spacer" aria-hidden="true"></span>
+      </header>
+
+      <div class="setup-card">
+        <!-- 第一步：阵营 -->
+        <div class="setup-panel" data-panel="1">
+          <p class="panel-kicker">第一步</p>
+          <h2 class="panel-title">选择你的阵营</h2>
+          <p class="panel-sub">红方从左上角出发，向右下方进攻；蓝方从右下角出发，向左上方进攻。对手由电脑操控。</p>
+          <div class="faction-grid">
+            <button class="faction-card side-R" id="faction-R" data-group="R">
+              <span class="faction-token token">红</span>
+              <span class="faction-name">红方</span>
+              <span class="faction-route">左上角出发 → 终点 (5,5)</span>
+              <span class="faction-dir">向右 · 向下 · 向右下</span>
+              <span class="faction-check" aria-hidden="true">✓</span>
+            </button>
+            <button class="faction-card side-B" id="faction-B" data-group="B">
+              <span class="faction-token token">蓝</span>
+              <span class="faction-name">蓝方</span>
+              <span class="faction-route">右下角出发 → 终点 (1,1)</span>
+              <span class="faction-dir">向左 · 向上 · 向左上</span>
+              <span class="faction-check" aria-hidden="true">✓</span>
+            </button>
+          </div>
+          <div class="panel-actions end">
+            <button class="btn btn-primary" id="btn-to-coin" disabled>下一步 · 猜硬币 →</button>
+          </div>
+        </div>
+
+        <!-- 第二步：猜硬币 -->
+        <div class="setup-panel" data-panel="2" hidden>
+          <p class="panel-kicker">第二步</p>
+          <h2 class="panel-title">猜硬币，定先后手</h2>
+          <p class="panel-sub">规定 1 为正面、0 为背面。猜对了，你先手行动；猜错了，对手先手。</p>
+          <div class="coin-stage">
+            <div class="coin-scene">
+              <div class="coin" id="coin">
+                <div class="coin-face coin-front">正</div>
+                <div class="coin-face coin-back">背</div>
+              </div>
+            </div>
+            <p class="coin-who" id="coin-who">你执红方 · 对手执蓝方</p>
+          </div>
+          <div class="guess-row" id="guess-row">
+            <button class="btn btn-guess" data-guess="1">我猜 <b>正面 · 1</b></button>
+            <button class="btn btn-guess" data-guess="0">我猜 <b>背面 · 0</b></button>
+          </div>
+          <p class="coin-result" id="coin-result" aria-live="polite"></p>
+          <div class="panel-actions">
+            <button class="btn btn-ghost" id="btn-coin-back">← 上一步</button>
+            <button class="btn btn-primary" id="btn-coin-next" hidden>下一步 · 布阵 →</button>
+          </div>
+        </div>
+
+        <!-- 第三步：布阵 -->
+        <div class="setup-panel" data-panel="3" hidden>
+          <p class="panel-kicker">第三步</p>
+          <h2 class="panel-title" id="place-title">排兵布阵</h2>
+          <div class="place-layout">
+            <div class="place-board">
+              <div class="board-frame">
+                <div class="board-corner" aria-hidden="true"></div>
+                <div class="coords coords-x" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
+                <div class="coords coords-y" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
+                <div class="board" id="setup-board">
+                  <div class="cells" id="setup-cells"></div>
+                  <div class="pieces" id="setup-pieces"></div>
+                </div>
+              </div>
+            </div>
+            <div class="place-side">
+              <div class="place-stage" data-place="choose">
+                <p class="panel-sub">决定 6 枚棋子的初始站位。随机布阵由运气决定你的站位，对手则总是使用策略布阵；自由布阵由你亲自安排。</p>
+                <button class="place-option" id="btn-random">
+                  <span class="place-option-title">随机布阵</span>
+                  <span class="place-option-desc">我方随机落位 · 对手策略布阵</span>
+                </button>
+                <button class="place-option" id="btn-manual">
+                  <span class="place-option-title">自由布阵</span>
+                  <span class="place-option-desc">亲手安排 1–6 号棋子的位置</span>
+                </button>
+              </div>
+              <div class="place-stage" data-place="manual" hidden>
+                <p class="panel-sub">先点选棋子再点高亮格放置；直接点高亮格会按 1→6 依次落子。点击已放置的棋子可取回。</p>
+                <div class="tray" id="tray" role="group" aria-label="待放置的棋子"></div>
+                <p class="place-count" id="place-count">已放置 0 / 6</p>
+                <div class="panel-actions">
+                  <button class="btn btn-ghost" id="btn-manual-back">换一种方式</button>
+                  <button class="btn btn-primary" id="btn-manual-done" disabled>布阵完毕</button>
+                </div>
+              </div>
+              <div class="place-stage" data-place="reveal" hidden>
+                <p class="reveal-line" id="reveal-info"></p>
+                <p class="panel-sub" id="reveal-sub"></p>
+                <div class="panel-actions">
+                  <button class="btn btn-ghost" id="btn-replace">重新布阵</button>
+                  <button class="btn btn-primary" id="btn-start-game">开始对局 →</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 对局 ==================== -->
+  <section class="screen" id="screen-game" hidden>
+    <div class="game-shell">
+      <header class="game-top">
+        <button class="btn btn-ghost" id="btn-pause">← 菜单</button>
+        <div class="game-title">
+          <span class="game-name">爱恩斯坦棋</span>
+          <span class="game-players" id="game-players"></span>
+        </div>
+        <div class="game-tools">
+          <button class="btn btn-ghost" id="btn-sound" aria-pressed="true">音效：开</button>
+          <button class="btn btn-ghost" id="btn-rules-game">规则</button>
+        </div>
+      </header>
+
+      <div class="game-layout">
+        <div class="board-col">
+          <div class="board-frame board-frame-lg">
+            <div class="board-corner" aria-hidden="true"></div>
+            <div class="coords coords-x" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
+            <div class="coords coords-y" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
+            <div class="board" id="game-board">
+              <div class="cells" id="game-cells"></div>
+              <div class="pieces" id="game-pieces"></div>
+              <div class="fx" id="game-fx"></div>
+            </div>
+          </div>
+          <p class="board-legend">
+            <span><i class="lg lg-dot"></i>空地落点</span>
+            <span><i class="lg lg-solid"></i>吃掉对方</span>
+            <span><i class="lg lg-dash"></i>吃掉己方</span>
+            <span><i class="lg lg-zone-r"></i>红方出发区</span>
+            <span><i class="lg lg-zone-b"></i>蓝方出发区</span>
+          </p>
+        </div>
+
+        <aside class="sidebar">
+          <div class="panel-card turn-card" id="turn-card" data-side="R">
+            <div class="turn-head">
+              <span class="turn-side-dot" aria-hidden="true"></span>
+              <h2 class="turn-title" id="turn-title">你的回合</h2>
+              <span class="turn-badge" id="turn-badge">你 · 红方</span>
+            </div>
+            <p class="turn-sub" id="turn-sub">点击「掷骰子」开始本回合</p>
+          </div>
+
+          <div class="panel-card dice-card" id="dice-card">
+            <div class="dice-row">
+              <div class="die" id="die" aria-label="骰子">
+                <div class="die-pips" id="die-pips"></div>
+                <span class="die-q" id="die-q">?</span>
+              </div>
+              <div class="dice-ctl">
+                <button class="btn btn-primary btn-roll" id="btn-roll">掷 骰 子</button>
+                <p class="dice-hint" id="dice-hint">空格 / 回车 也可掷骰</p>
+              </div>
+            </div>
+            <p class="prompt-main" id="prompt-main"></p>
+            <p class="prompt-sub" id="prompt-sub"></p>
+          </div>
+
+          <div class="panel-card log-card">
+            <div class="log-head"><span>对局记录</span><span class="log-count" id="log-count">0</span></div>
+            <ol class="log-list" id="log-list"></ol>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- ==================== 弹层 ==================== -->
+<div class="overlay" id="overlay-rules" hidden>
+  <div class="modal rules-modal" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+    <header class="modal-head">
+      <h2 id="rules-title">操作说明</h2>
+      <button class="icon-btn" data-close="overlay-rules" aria-label="关闭">✕</button>
+    </header>
+    <div class="modal-body">
+      <h3>一、爱恩斯坦棋规则</h3>
+      <ol class="rules-list">
+        <li><b>棋盘与棋子。</b>使用 5×5 方格棋盘，双方各有 6 枚棋子，分别编号为 1 至 6。红方的 6 枚棋子放在左上角的六个三角形出发格中，蓝方的 6 枚棋子放在右下角的六个三角形出发格中，每格一枚。在自由布阵规则下，双方可以自行安排己方 1 至 6 号棋子在这六个格子中的位置。</li>
+        <li><b>掷骰选子。</b>确定先手后，双方轮流行动。每个回合，当前行动方先掷一次骰子，再根据骰子点数确定可以移动的己方棋子：如果对应编号的己方棋子仍在棋盘上，就必须移动该棋子；如果对应编号的己方棋子已经被移出棋盘，则采用「相邻编号替代规则」——在比它小的最近存活编号与比它大的最近存活编号中选择，只有一边存在时只能移动那一边。</li>
+        <li><b>移动。</b>每个回合只移动一枚符合选子规则的棋子，沿本方允许的方向移动一格：红方向右、向下或向右下；蓝方向左、向上或向左上。移动后的棋子必须仍位于棋盘内，棋子不能后退，也不能一次移动多格。</li>
+        <li><b>吃子。</b>目标格为空，棋子直接移入；目标格已有棋子，无论该棋子属于己方还是对方，都将其移出棋盘，由本次移动的棋子占据该格。棋子编号只用于掷骰后的选子，不表示战斗力大小——只要移动合法，1 号棋子也可以吃掉 6 号棋子。</li>
+        <li><b>获胜。</b>满足下列条件之一即为获胜：<b>抵达终点</b>——红方任意棋子抵达右下角 (5,5)，蓝方任意棋子抵达左上角 (1,1)；<b>消灭对方全部棋子</b>。</li>
+      </ol>
+      <h3>二、网页版操作说明</h3>
+      <ul class="rules-list">
+        <li><b>坐标。</b>记作 (x,y)：x 为列（从左到右 1–5），y 为行（从上到下 1–5），棋盘上方与左侧均有标注，与原程序一致。</li>
+        <li><b>开局。</b>选择阵营 → 猜硬币定先后手 → 随机或自由布阵。布阵阶段随时可以返回菜单取消本局。</li>
+        <li><b>对局。</b>点击「掷骰子」（或按空格 / 回车）。金色虚线圈标出的棋子可以选；选中后棋盘上高亮的格子就是合法落点——中心金点为空格，金色实线圈表示吃掉对方棋子，金色虚线圈表示吃掉己方棋子。金色小框是双方上一步的起点与落点。</li>
+        <li><b>暂停与继续。</b>对局中点击「菜单」可暂停并返回。如果本回合你已经掷过骰子，继续游戏时会保留点数，不能重新掷骰子——与原程序一致。</li>
+        <li><b>存档。</b>「保存游戏」把进度存入浏览器；也可以导出为 <code>einstein_save.txt</code>，格式与 C++ 版完全相同，C++ 版生成的存档文件可以直接导入继续对局。</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay-confirm" hidden>
+  <div class="modal confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <h2 class="confirm-title" id="confirm-title">提示</h2>
+    <p class="confirm-text" id="confirm-text"></p>
+    <div class="confirm-actions">
+      <button class="btn btn-ghost" id="confirm-cancel">取消</button>
+      <button class="btn btn-primary" id="confirm-ok">确定</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay-result" hidden>
+  <div class="modal result-modal" id="result-modal" role="dialog" aria-modal="true" aria-labelledby="result-title">
+    <div class="result-seal" id="result-seal">胜</div>
+    <p class="result-kicker">对局结束</p>
+    <h2 class="result-title" id="result-title">红方获胜</h2>
+    <p class="result-reason" id="result-reason"></p>
+    <p class="result-you" id="result-you"></p>
+    <div class="result-actions">
+      <button class="btn btn-primary" id="btn-again">再来一局</button>
+      <button class="btn btn-ghost" id="btn-result-menu">返回菜单</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="file-import" accept=".txt,text/plain" hidden>
+
+<script src="engine.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
